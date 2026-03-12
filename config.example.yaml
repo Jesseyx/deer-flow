@@ -134,12 +134,18 @@ tool_groups:
 # Configure available tools for the agent to use
 
 tools:
-  # Web search tool (requires Tavily API key)
+  # Web search tool (uses DuckDuckGo)
   - name: web_search
     group: web
-    use: src.community.tavily.tools:web_search_tool
+    use: src.community.ddgs.tools:web_search_tool
     max_results: 5
-    # api_key: $TAVILY_API_KEY  # Set if needed
+
+  # Web search tool (requires Tavily API key)
+  # - name: web_search
+  #   group: web
+  #   use: src.community.tavily.tools:web_search_tool
+  #   max_results: 5
+  #   # api_key: $TAVILY_API_KEY  # Set if needed
 
   # Web search tool (requires InfoQuest API key)
   # - name: web_search
@@ -148,11 +154,17 @@ tools:
   #   # Used to limit the scope of search results, only returns content within the specified time range. Set to -1 to disable time filtering
   #   search_time_range: 10
 
-  # Web fetch tool (uses Jina AI reader)
+  # Web fetch tool (uses simple fetch)
   - name: web_fetch
     group: web
-    use: src.community.jina_ai.tools:web_fetch_tool
+    use: src.community.simple_fetch.tools:web_fetch_tool
     timeout: 10
+
+  # Web fetch tool (uses Jina AI reader)
+  # - name: web_fetch
+  #   group: web
+  #   use: src.community.jina_ai.tools:web_fetch_tool
+  #   timeout: 10
 
   # Web fetch tool (uses InfoQuest AI reader)
   # - name: web_fetch
