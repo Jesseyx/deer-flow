@@ -1,9 +1,12 @@
 import json
+import logging
 
 from langchain.tools import tool
 from tavily import TavilyClient
 
 from src.config import get_app_config
+
+logger = logging.getLogger(__name__)
 
 
 def _get_tavily_client() -> TavilyClient:
@@ -21,23 +24,28 @@ def web_search_tool(query: str) -> str:
     Args:
         query: The query to search for.
     """
-    config = get_app_config().get_tool_config("web_search")
-    max_results = 5
-    if config is not None and "max_results" in config.model_extra:
-        max_results = config.model_extra.get("max_results")
+    try:
+        config = get_app_config().get_tool_config("web_search")
+        max_results = 5
+        if config is not None and "max_results" in config.model_extra:
+            max_results = config.model_extra.get("max_results")
 
-    client = _get_tavily_client()
-    res = client.search(query, max_results=max_results)
-    normalized_results = [
-        {
-            "title": result["title"],
-            "url": result["url"],
-            "snippet": result["content"],
-        }
-        for result in res["results"]
-    ]
-    json_results = json.dumps(normalized_results, indent=2, ensure_ascii=False)
-    return json_results
+        client = _get_tavily_client()
+        res = client.search(query, max_results=max_results)
+        normalized_results = [
+            {
+                "title": result["title"],
+                "url": result["url"],
+                "snippet": result["content"],
+            }
+            for result in res["results"]
+        ]
+        json_results = json.dumps(normalized_results, indent=2, ensure_ascii=False)
+        return json_results
+    except Exception as e:
+        error_msg = f"Error performing web search: {str(e)}"
+        logger.error(error_msg)
+        return error_msg
 
 
 @tool("web_fetch", parse_docstring=True)
@@ -51,12 +59,17 @@ def web_fetch_tool(url: str) -> str:
     Args:
         url: The URL to fetch the contents of.
     """
-    client = _get_tavily_client()
-    res = client.extract([url])
-    if "failed_results" in res and len(res["failed_results"]) > 0:
-        return f"Error: {res['failed_results'][0]['error']}"
-    elif "results" in res and len(res["results"]) > 0:
-        result = res["results"][0]
-        return f"# {result['title']}\n\n{result['raw_content'][:4096]}"
-    else:
-        return "Error: No results found"
+    try:
+        client = _get_tavily_client()
+        res = client.extract([url])
+        if "failed_results" in res and len(res["failed_results"]) > 0:
+            return f"Error: {res['failed_results'][0]['error']}"
+        elif "results" in res and len(res["results"]) > 0:
+            result = res["results"][0]
+            return f"# {result['title']}\n\n{result['raw_content'][:4096]}"
+        else:
+            return "Error: No results found"
+    except Exception as e:
+        error_msg = f"Error fetching URL content: {str(e)}"
+        logger.error(error_msg)
+        return error_msg

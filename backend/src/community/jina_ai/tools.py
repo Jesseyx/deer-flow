@@ -1,8 +1,11 @@
+import logging
 from langchain.tools import tool
 
 from src.community.jina_ai.jina_client import JinaClient
 from src.config import get_app_config
 from src.utils.readability import ReadabilityExtractor
+
+logger = logging.getLogger(__name__)
 
 readability_extractor = ReadabilityExtractor()
 
@@ -18,11 +21,16 @@ def web_fetch_tool(url: str) -> str:
     Args:
         url: The URL to fetch the contents of.
     """
-    jina_client = JinaClient()
-    timeout = 10
-    config = get_app_config().get_tool_config("web_fetch")
-    if config is not None and "timeout" in config.model_extra:
-        timeout = config.model_extra.get("timeout")
-    html_content = jina_client.crawl(url, return_format="html", timeout=timeout)
-    article = readability_extractor.extract_article(html_content)
-    return article.to_markdown()[:4096]
+    try:
+        jina_client = JinaClient()
+        timeout = 10
+        config = get_app_config().get_tool_config("web_fetch")
+        if config is not None and "timeout" in config.model_extra:
+            timeout = config.model_extra.get("timeout")
+        html_content = jina_client.crawl(url, return_format="html", timeout=timeout)
+        article = readability_extractor.extract_article(html_content)
+        return article.to_markdown()[:4096]
+    except Exception as e:
+        error_msg = f"Error fetching URL content: {str(e)}"
+        logger.error(error_msg)
+        return error_msg
