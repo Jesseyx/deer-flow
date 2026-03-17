@@ -69,6 +69,10 @@ async def main():
                 print("Goodbye!")
                 break
 
+            if user_input.lower().find('.venv') != -1:
+                print("Input contains '.venv', ignore.")
+                continue
+
             # Invoke the agent
             state = {"messages": [HumanMessage(content=user_input)]}
             result = await agent.ainvoke(state, config=config, context={"thread_id": "debug-thread-001"})
